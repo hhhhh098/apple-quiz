@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Apple 智能知识问答</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: rgba(255, 255, 255, 0.86);
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: rgba(0, 0, 0, 0.08);
+      --blue: #0071e3;
+      --purple: #9b51e0;
+      --green: #28cd41;
+      --orange: #ff9500;
+      --ai-gradient: linear-gradient(135deg, #007aff 0%, #5856d6 28%, #af52de 55%, #ff2d55 80%, #ff9500 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.28;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 380px;
+      height: 380px;
+      background: #007aff;
+      top: -80px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 360px;
+      height: 360px;
+      background: #af52de;
+      bottom: -90px;
+      right: -60px;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      background: #ff2d55;
+      top: 40%;
+      left: 55%;
+      opacity: 0.18;
+      animation-delay: -9s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, -25px) scale(1.08); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.03);
+      padding: 36px 32px;
+      transition: transform 0.3s ease;
+    }
+
+    .app-shell.celebrating {
+      box-shadow: 0 24px 70px rgba(175, 82, 222, 0.22), 0 0 0 2px rgba(175, 82, 222, 0.2);
+    }
+
+    .screen {
+      display: none;
+      animation: fadeSlide 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ai-text {
+      background: var(--ai-gradient);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 4s linear infinite;
+    }
+
+    @keyframes shimmer {
+      to { background-position: 200% center; }
+    }
+
+    .hero-badge {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 20px;
+      border-radius: 20px;
+      background: var(--ai-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 28px rgba(175, 82, 222, 0.32);
+    }
+
+    .hero-badge svg {
+      width: 36px;
+      height: 36px;
+      fill: #ffffff;
+    }
+
+    .welcome-box {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .welcome-title {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .welcome-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 440px;
+      margin: 0 auto 28px;
+    }
+
+    .topic-preview {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .topic-chip {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.045);
+      color: var(--text-primary);
+    }
+
+    .input-group {
+      max-width: 360px;
+      margin: 0 auto;
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 15px 18px;
+      font-size: 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-primary);
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      margin-bottom: 10px;
+    }
+
+    .name-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.14);
+    }
+
+    .name-input.shake {
+      border-color: #ff3b30;
+      animation: shakeAnim 0.35s ease;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .error-tip {
+      font-size: 13px;
+      color: #ff3b30;
+      min-height: 20px;
+      margin-bottom: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 113, 227, 0.26);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+    }
+
+    .btn-ai {
+      background: var(--ai-gradient);
+      color: #ffffff;
+      width: 100%;
+      box-shadow: 0 8px 22px rgba(175, 82, 222, 0.28);
+    }
+
+    .btn-ghost {
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--text-primary);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(0, 0, 0, 0.09);
+    }
+
+    .quiz-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .player-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .avatar-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--ai-gradient);
+      color: #fff;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .round-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--blue);
+    }
+
+    .round-badge.retry {
+      background: rgba(255, 149, 0, 0.15);
+      color: #c96f00;
+    }
+
+    .mastery-stat {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(0, 0, 0, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--ai-gradient);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .step-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .step-dot.answered {
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--blue);
+      border-color: rgba(0, 113, 227, 0.25);
+    }
+
+    .step-dot.current {
+      background: var(--text-primary);
+      color: #ffffff;
+      border-color: var(--text-primary);
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .q-category {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--text-primary);
+    }
+
+    .q-type {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .q-type.multi {
+      background: rgba(155, 81, 224, 0.12);
+      color: var(--purple);
+    }
+
+    .q-type.single {
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--blue);
+    }
+
+    .q-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.48;
+      margin-bottom: 20px;
+      color: var(--text-primary);
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: rgba(255, 255, 255, 0.82);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .option-card:hover {
+      border-color: rgba(0, 113, 227, 0.4);
+      background: #ffffff;
+    }
+
+    .option-card.selected {
+      border-color: var(--blue);
+      background: rgba(0, 113, 227, 0.06);
+      box-shadow: 0 4px 14px rgba(0, 113, 227, 0.08);
+    }
+
+    .opt-indicator {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border: 2px solid #c7c7cc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
+      background: #fff;
+    }
+
+    .opt-indicator.radio {
+      border-radius: 50%;
+    }
+
+    .opt-indicator.checkbox {
+      border-radius: 7px;
+    }
+
+    .option-card.selected .opt-indicator {
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+
+    .opt-indicator svg {
+      width: 14px;
+      height: 14px;
+      stroke: #fff;
+      stroke-width: 2.6;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: all 0.18s ease;
+    }
+
+    .option-card.selected .opt-indicator svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .opt-label {
+      font-size: 15.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    .quiz-toast {
+      font-size: 13px;
+      color: #d9534f;
+      min-height: 20px;
+      margin-bottom: 8px;
+      text-align: right;
+    }
+
+    .quiz-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .retry-box {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .retry-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(255, 149, 0, 0.14);
+      color: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      font-size: 28px;
+    }
+
+    .retry-title {
+      font-size: 25px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .retry-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+
+    .status-item {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .status-pill.ok {
+      background: rgba(40, 205, 65, 0.14);
+      color: #198f2c;
+    }
+
+    .status-pill.todo {
+      background: rgba(255, 149, 0, 0.16);
+      color: #c96f00;
+    }
+
+    .celebration-box {
+      text-align: center;
+      padding: 14px 0 6px;
+    }
+
+    .halo-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .halo-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #007aff, #5856d6, #af52de, #ff2d55, #ff9500, #34c759, #007aff);
+      animation: spinHalo 3.5s linear infinite;
+      filter: blur(8px);
+      opacity: 0.78;
+    }
+
+    .halo-pulse {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 2px solid rgba(175, 82, 222, 0.35);
+      animation: pulseWave 2s ease-out infinite;
+    }
+
+    .halo-core {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      animation: popScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .check-svg {
+      width: 46px;
+      height: 46px;
+      stroke: url(#checkGrad);
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: drawCheck 0.65s 0.25s ease forwards;
+    }
+
+    @keyframes spinHalo {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseWave {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+
+    @keyframes popScale {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .pass-user {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .pass-headline {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      line-height: 1.25;
+    }
+
+    .pass-sub {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .mastered-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .mastered-chip {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(40, 205, 65, 0.13);
+      color: #168327;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: badgeIn 0.4s ease forwards;
+    }
+
+    @keyframes badgeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reward-tip {
+      display: inline-block;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: rgba(0, 113, 227, 0.08);
+      border: 1px solid rgba(0, 113, 227, 0.18);
+      padding: 10px 20px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .celebration-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 26px 20px;
+        border-radius: 24px;
+      }
+      .welcome-title { font-size: 26px; }
+      .q-title { font-size: 18px; }
+      .status-grid { grid-template-columns: repeat(2, 1fr); }
+      .pass-headline { font-size: 29px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="app-shell" id="app-shell">
+    <!-- 1. 欢迎与输入姓名页 -->
+    <section class="screen active" id="screen-welcome">
+      <div class="welcome-box">
+        <div class="hero-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2L14.6 8.6L21.2 11.2L14.6 13.8L12 20.4L9.4 13.8L2.8 11.2L9.4 8.6L12 2ZM19 16L20.1 18.9L23 20L20.1 21.1L19 24L17.9 21.1L15 20L17.9 18.9L19 16Z"/>
+          </svg>
+        </div>
+        <h1 class="welcome-title"><span class="ai-text">Apple 智能</span> 知识问答</h1>
+        <p class="welcome-desc">
+          共 6 道考题，全部答对即可通关；若有未答对的题目，只需将错题重新答对同样可以通关。
+        </p>
+
+        <div class="topic-preview">
+          <span class="topic-chip">视觉智能</span>
+          <span class="topic-chip">智绘表情</span>
+          <span class="topic-chip">写作工具</span>
+          <span class="topic-chip">通知摘要</span>
+          <span class="topic-chip">实时翻译</span>
+          <span class="topic-chip">照片</span>
+        </div>
+
+        <div class="input-group">
+          <input
+            type="text"
+            id="username-input"
+            class="name-input"
+            placeholder="请输入你的名字"
+            maxlength="24"
+            autocomplete="off"
+          />
+          <div class="error-tip" id="name-error"></div>
+          <button class="btn btn-ai" id="start-btn">开始答题</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 答题页 -->
+    <section class="screen" id="screen-quiz">
+      <div class="quiz-topbar">
+        <div class="player-tag">
+          <span class="avatar-dot" id="player-initial">A</span>
+          <span id="player-name-display"></span>
+          <span class="round-badge" id="round-badge">第 1 轮</span>
+        </div>
+        <div class="mastery-stat" id="mastery-stat">已掌握 0 / 6 题</div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+
+      <div class="step-dots" id="step-dots"></div>
+
+      <div class="q-meta">
+        <span class="q-category" id="q-category"></span>
+        <span class="q-type" id="q-type"></span>
+      </div>
+
+      <h2 class="q-title" id="q-title"></h2>
+
+      <div class="options-list" id="options-list"></div>
+
+      <div class="quiz-toast" id="quiz-toast"></div>
+
+      <div class="quiz-footer">
+        <button class="btn btn-ghost" id="prev-btn">上一题</button>
+        <button class="btn btn-primary" id="next-btn">下一题</button>
+      </div>
+    </section>
+
+    <!-- 3. 错题重练提示页 -->
+    <section class="screen" id="screen-retry">
+      <div class="retry-box">
+        <div class="retry-icon" aria-hidden="true">↻</div>
+        <h2 class="retry-title" id="retry-title">已完成本轮作答</h2>
+        <p class="retry-desc" id="retry-desc"></p>
+        <div class="status-grid" id="status-grid"></div>
+        <button class="btn btn-primary" id="retry-btn">重答错题</button>
+      </div>
+    </section>
+
+    <!-- 4. 通关庆祝页 -->
+    <section class="screen" id="screen-celebration">
+      <div class="celebration-box">
+        <div class="halo-wrap">
+          <div class="halo-pulse"></div>
+          <div class="halo-ring"></div>
+          <div class="halo-core">
+            <svg class="check-svg" id="check-svg" viewBox="0 0 52 52">
+              <defs>
+                <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#007aff" />
+                  <stop offset="50%" stop-color="#af52de" />
+                  <stop offset="100%" stop-color="#ff2d55" />
+                </linearGradient>
+              </defs>
+              <path d="M14 27 L22.5 35.5 L38.5 17.5" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="pass-user" id="pass-user"></div>
+        <h1 class="pass-headline ai-text">Apple 智能通关成功</h1>
+        <p class="pass-sub" id="pass-sub"></p>
+
+        <div class="mastered-badges" id="mastered-badges"></div>
+
+        <div class="reward-tip">请将此页截图并展示给 CT 经理领取通关头像框👏</div>
+
+        <div class="celebration-actions">
+          <button class="btn btn-primary" id="replay-confetti-btn">再放一次庆祝动画</button>
+          <button class="btn btn-ghost" id="restart-btn">换人答题 / 重新开始</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 0,
+        category: "视觉智能",
+        question: "以下哪些属于视觉智能的应用场景？",
+        options: [
+          { key: "A", text: "搜索相似商品" },
+          { key: "B", text: "了解眼前的物品" },
+          { key: "C", text: "针对屏幕内容向千问提问" },
+          { key: "D", text: "自动移除照片中多余的人物" }
+        ],
+        answer: ["A", "B", "C"]
+      },
+      {
+        id: 1,
+        category: "智绘表情",
+        question: "如何做出个性化智绘表情",
+        options: [
+          { key: "A", text: "手动输入提示词" },
+          { key: "B", text: "emoji 叠加" },
+          { key: "C", text: "选取人物照片" },
+          { key: "D", text: "emoji ➕ 提示词" }
+        ],
+        answer: ["A", "B", "C", "D"]
+      },
+      {
+        id: 2,
+        category: "写作工具",
+        question: "以下哪些软件可以调用写作工具",
+        options: [
+          { key: "A", text: "提醒事项" },
+          { key: "B", text: "无边记" },
+          { key: "C", text: "信息" },
+          { key: "D", text: "微信" }
+        ],
+        answer: ["A", "B", "C", "D"]
+      },
+      {
+        id: 3,
+        category: "通知摘要",
+        question: "小 A 正在开会，手机不断收到工作群消息、促销广告和朋友聊天通知。TA 希望减少打扰，但又不想错过重要工作消息。Apple 智能可以通过哪项功能帮助 TA？",
+        options: [
+          { key: "A", text: "开启减少干扰专注模式" },
+          { key: "B", text: "关闭所有应用通知" },
+          { key: "C", text: "开启飞行模式" },
+          { key: "D", text: "删除聊天软件" }
+        ],
+        answer: ["A"]
+      },
+      {
+        id: 4,
+        category: "实时翻译",
+        question: "以下四套设备组合，只有一套能够完整支持 Apple 智能的“实时翻译”功能（包括面对面实时翻译），请问是哪一套？",
+        options: [
+          { key: "A", text: "iPhone 14 Pro + AirPods Pro 2，系统升级至 iOS 27.3，语言设为简体中文。" },
+          { key: "B", text: "iPhone 15（标准版） + AirPods 4（支持主动降噪版），系统升级至 iOS 27.3，语言设为英文。" },
+          { key: "C", text: "iPhone 16 Plus + AirPods 4（标准版），系统升级至 iOS 27.3，语言设为简体中文。" },
+          { key: "D", text: "iPhone 15 Pro + AirPods Pro 2，系统升级至 iOS 27.3，语言设为简体中文。" }
+        ],
+        answer: ["D"]
+      },
+      {
+        id: 5,
+        category: "照片",
+        question: "使用「消除」功能时，可以通过哪些方式移除照片中的物体？",
+        options: [
+          { key: "A", text: "点击" },
+          { key: "B", text: "涂抹" },
+          { key: "C", text: "圈选" },
+          { key: "D", text: "以上皆是" }
+        ],
+        answer: ["D"]
+      }
+    ];
+
+    let playerName = "";
+    let roundCount = 1;
+    let activeQueue = [0, 1, 2, 3, 4, 5];
+    let currentPos = 0;
+    let selections = {};
+    let masteredIds = new Set();
+
+    const screens = {
+      welcome: document.getElementById("screen-welcome"),
+      quiz: document.getElementById("screen-quiz"),
+      retry: document.getElementById("screen-retry"),
+      celebration: document.getElementById("screen-celebration")
+    };
+
+    const appShell = document.getElementById("app-shell");
+    const nameInput = document.getElementById("username-input");
+    const nameError = document.getElementById("name-error");
+
+    function showScreen(key) {
+      Object.values(screens).forEach(el => el.classList.remove("active"));
+      screens[key].classList.add("active");
+      appShell.classList.toggle("celebrating", key === "celebration");
+    }
+
+    function startQuiz() {
+      const val = nameInput.value.trim();
+      if (!val) {
+        nameError.textContent = "请先输入你的名字再开始答题";
+        nameInput.classList.remove("shake");
+        void nameInput.offsetWidth;
+        nameInput.classList.add("shake");
+        nameInput.focus();
+        return;
+      }
+      nameError.textContent = "";
+      playerName = val;
+      roundCount = 1;
+      activeQueue = [0, 1, 2, 3, 4, 5];
+      currentPos = 0;
+      selections = {};
+      masteredIds = new Set();
+
+      document.getElementById("player-name-display").textContent = playerName;
+      document.getElementById("player-initial").textContent = Array.from(playerName)[0].toUpperCase();
+
+      showScreen("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const qId = activeQueue[currentPos];
+      const qObj = QUESTIONS[qId];
+      const isMulti = qObj.answer.length > 1;
+      const chosen = selections[qId] || [];
+
+      const roundBadge = document.getElementById("round-badge");
+      if (roundCount === 1) {
+        roundBadge.textContent = "第 1 轮";
+        roundBadge.classList.remove("retry");
+      } else {
+        roundBadge.textContent = `错题重练 · 第 ${roundCount - 1} 次`;
+        roundBadge.classList.add("retry");
+      }
+
+      document.getElementById("mastery-stat").textContent = `已掌握 ${masteredIds.size} / ${QUESTIONS.length} 题`;
+      const answeredInRound = activeQueue.filter(id => (selections[id] || []).length > 0).length;
+      const progressPct = Math.round(((masteredIds.size + (answeredInRound / activeQueue.length) * (QUESTIONS.length - masteredIds.size)) / QUESTIONS.length) * 100);
+      document.getElementById("progress-fill").style.width = `${Math.min(100, progressPct)}%`;
+
+      const dotsWrap = document.getElementById("step-dots");
+      dotsWrap.innerHTML = "";
+      activeQueue.forEach((id, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "step-dot";
+        if ((selections[id] || []).length > 0) btn.classList.add("answered");
+        if (idx === currentPos) btn.classList.add("current");
+        btn.textContent = idx + 1;
+        btn.onclick = () => {
+          currentPos = idx;
+          document.getElementById("quiz-toast").textContent = "";
+          renderQuestion();
+        };
+        dotsWrap.appendChild(btn);
+      });
+
+      document.getElementById("q-category").textContent = qObj.category;
+      const qTypeEl = document.getElementById("q-type");
+      qTypeEl.textContent = isMulti ? "多选题 · 可选多项" : "单选题 · 仅选一项";
+      qTypeEl.className = `q-type ${isMulti ? "multi" : "single"}`;
+      document.getElementById("q-title").textContent = qObj.question;
+
+      const listEl = document.getElementById("options-list");
+      listEl.innerHTML = "";
+      qObj.options.forEach(opt => {
+        const isSelected = chosen.includes(opt.key);
+        const card = document.createElement("div");
+        card.className = `option-card ${isSelected ? "selected" : ""}`;
+        card.innerHTML = `
+          <div class="opt-indicator ${isMulti ? "checkbox" : "radio"}">
+            <svg viewBox="0 0 16 16"><path d="M3.5 8.5L6.5 11.5L12.5 4.5"/></svg>
+          </div>
+          <div class="opt-label">${opt.key}. ${opt.text}</div>
+        `;
+        card.onclick = () => toggleOption(qId, opt.key, isMulti);
+        listEl.appendChild(card);
+      });
+
+      const prevBtn = document.getElementById("prev-btn");
+      prevBtn.style.visibility = currentPos === 0 ? "hidden" : "visible";
+
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.textContent = currentPos === activeQueue.length - 1 ? "提交本轮答案" : "下一题";
+    }
+
+    function toggleOption(qId, key, isMulti) {
+      document.getElementById("quiz-toast").textContent = "";
+      const prev = selections[qId] || [];
+      if (isMulti) {
+        selections[qId] = prev.includes(key)
+          ? prev.filter(k => k !== key)
+          : [...prev, key].sort();
+      } else {
+        selections[qId] = [key];
+      }
+      renderQuestion();
+    }
+
+    function handleNextOrSubmit() {
+      const currentQId = activeQueue[currentPos];
+      if (!selections[currentQId] || selections[currentQId].length === 0) {
+        document.getElementById("quiz-toast").textContent = "请先为当前题目选择答案";
+        return;
+      }
+
+      if (currentPos < activeQueue.length - 1) {
+        currentPos++;
+        document.getElementById("quiz-toast").textContent = "";
+        renderQuestion();
+        return;
+      }
+
+      const firstUnansweredIdx = activeQueue.findIndex(id => !selections[id] || selections[id].length === 0);
+      if (firstUnansweredIdx !== -1) {
+        currentPos = firstUnansweredIdx;
+        renderQuestion();
+        document.getElementById("quiz-toast").textContent = "还有题目尚未作答，请先完成选择";
+        return;
+      }
+
+      const wrongQueue = [];
+      activeQueue.forEach(qId => {
+        const picked = (selections[qId] || []).slice().sort().join(",");
+        const expected = QUESTIONS[qId].answer.slice().sort().join(",");
+        if (picked === expected) {
+          masteredIds.add(qId);
+        } else {
+          wrongQueue.push(qId);
+          delete selections[qId];
+        }
+      });
+
+      if (wrongQueue.length === 0) {
+        triggerCelebration();
+      } else {
+        activeQueue = wrongQueue;
+        roundCount++;
+        showRetryScreen();
+      }
+    }
+
+    function showRetryScreen() {
+      document.getElementById("retry-title").textContent = `已掌握 ${masteredIds.size} / ${QUESTIONS.length} 题`;
+      document.getElementById("retry-desc").textContent =
+        `还有 ${activeQueue.length} 道题目未答对，把错题重新答对即可顺利通关！`;
+
+      const grid = document.getElementById("status-grid");
+      grid.innerHTML = "";
+      QUESTIONS.forEach(q => {
+        const ok = masteredIds.has(q.id);
+        const item = document.createElement("div");
+        item.className = "status-item";
+        item.innerHTML = `
+          <span>${q.category}</span>
+          <span class="status-pill ${ok ? "ok" : "todo"}">${ok ? "✓ 已答对" : "待重答"}</span>
+        `;
+        grid.appendChild(item);
+      });
+
+      const retryBtn = document.getElementById("retry-btn");
+      retryBtn.textContent = `重答错题（共 ${activeQueue.length} 题）`;
+      showScreen("retry");
+    }
+
+    function triggerCelebration() {
+      document.getElementById("pass-user").textContent = playerName;
+      document.getElementById("pass-sub").textContent =
+        roundCount === 1
+          ? "太棒了！6 道考题一次全部答对，满分通关！"
+          : `太棒了！经过 ${roundCount} 轮作答，6 道考题已全部攻克！`;
+
+      const checkSvg = document.getElementById("check-svg");
+      const cloneSvg = checkSvg.cloneNode(true);
+      checkSvg.parentNode.replaceChild(cloneSvg, checkSvg);
+
+      const badgesEl = document.getElementById("mastered-badges");
+      badgesEl.innerHTML = "";
+      QUESTIONS.forEach((q, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "mastered-chip";
+        chip.style.animationDelay = `${0.12 + idx * 0.08}s`;
+        chip.textContent = `✓ ${q.category}`;
+        badgesEl.appendChild(chip);
+      });
+
+      showScreen("celebration");
+      launchConfetti();
+    }
+
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animFrameId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      const colors = ["#007aff", "#5856d6", "#af52de", "#ff2d55", "#ff9500", "#34c759", "#5ac8fa"];
+      const count = 130;
+
+      for (let i = 0; i < count; i++) {
+        const fromLeft = i % 2 === 0;
+        particles.push({
+          x: fromLeft ? canvas.width * 0.15 : canvas.width * 0.85,
+          y: canvas.height * 0.62,
+          vx: (fromLeft ? 1 : -1) * (Math.random() * 9 + 3) + (Math.random() - 0.5) * 4,
+          vy: -(Math.random() * 14 + 8),
+          size: Math.random() * 7 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.22,
+          shape: i % 5 === 0 ? "star" : "rect",
+          opacity: 1
+        });
+      }
+
+      if (!animFrameId) {
+        animateConfetti();
+      }
+    }
+
+    function drawFourStar(ctx, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        const mid = angle + Math.PI / 4;
+        ctx.lineTo(Math.cos(mid) * (r * 0.35), Math.sin(mid) * (r * 0.35));
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.opacity > 0.02 && p.y < canvas.height + 40);
+
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.32;
+        p.vx *= 0.99;
+        p.rotation += p.rotSpeed;
+        if (p.y > canvas.height * 0.72) {
+          p.opacity -= 0.018;
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === "star") {
+          drawFourStar(ctx, p.size * 1.15);
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+        }
+        ctx.restore();
+      });
+
+      if (particles.length > 0) {
+        animFrameId = requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        animFrameId = null;
+      }
+    }
+
+    function stopConfetti() {
+      particles = [];
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    document.getElementById("start-btn").addEventListener("click", startQuiz);
+    nameInput.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.isComposing) {
+        startQuiz();
+      }
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      if (currentPos > 0) {
+        currentPos--;
+        document.getElementById("quiz-toast").textContent = "";
+        renderQuestion();
+      }
+    });
+
+    document.getElementById("next-btn").addEventListener("click", handleNextOrSubmit);
+
+    document.getElementById("retry-btn").addEventListener("click", () => {
+      currentPos = 0;
+      document.getElementById("quiz-toast").textContent = "";
+      showScreen("quiz");
+      renderQuestion();
+    });
+
+    document.getElementById("replay-confetti-btn").addEventListener("click", () => {
+      const checkSvg = document.getElementById("check-svg");
+      const cloneSvg = checkSvg.cloneNode(true);
+      checkSvg.parentNode.replaceChild(cloneSvg, checkSvg);
+      launchConfetti();
+    });
+
+    document.getElementById("restart-btn").addEventListener("click", () => {
+      stopConfetti();
+      nameInput.value = "";
+      nameError.textContent = "";
+      showScreen("welcome");
+      setTimeout(() => nameInput.focus(), 100);
+    });
+  </script>
+</body>
+</html>
